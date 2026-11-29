@@ -145,6 +145,7 @@ if (form && status) {
 
   // ---------------------------------------------------------------- Discord login and the checks (the bot decides; this only shows the result)
   const SESSION_KEY = "bv-apply-session";
+  const DRAFT_KEY = "bv-apply-draft", DRAFT_DAYS = 7;
   const gate = {
     text: document.getElementById("apply-gate-text"), list: document.getElementById("apply-gate-list"), help: document.getElementById("apply-gate-help"),
     login: document.getElementById("apply-login"), logout: document.getElementById("apply-logout")
@@ -232,6 +233,7 @@ if (form && status) {
       const discordField = document.getElementById("app-discord");
       const minecraftField = document.getElementById("app-minecraft");
       const nameField = document.getElementById("app-name");
+      dropForeignDraft(state.discord.id);
       discordField.value = state.discord.id; discordField.readOnly = true;
       minecraftField.value = state.linked.name; minecraftField.readOnly = true;
       if (!nameField.value) nameField.value = state.discord.name;
@@ -245,10 +247,8 @@ if (form && status) {
   }
   gate.logout.addEventListener("click", async () => {
     try { if (session) await fetch(apiBase + "/apply/logout", { method: "POST", headers: { Authorization: "Bearer " + session } }); }
-    finally { clearSession(); startGate(); }
+    finally { clearSession(); clearDraft(); form.reset(); updateRoleQuestions(); startGate(); }      // logging out also forgets the draft
   });
-  startGate();
-
   async function compressProof(file) {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, 1500 / Math.max(bitmap.width, bitmap.height));
@@ -290,6 +290,48 @@ if (form && status) {
   roleSelect.addEventListener("change", updateRoleQuestions);
   roleSelect.addEventListener("change", () => { if (gateRole() !== gatedFor) startGate(); });       // the checks differ for Content Creators
   updateRoleQuestions();
+
+  // ---------------------------------------------------------------- the draft: written answers stay in this browser until they are sent
+  // Not saved: screenshots (a page may not remember files), the agreement boxes (to be ticked again) and the two fields the login fills in.
+  const draftFields = () => [...form.querySelectorAll("input:not([type=file]):not([type=checkbox]), textarea, select")]
+    .filter((field) => field.name && !["website", "discordId", "minecraft"].includes(field.name));
+  function readDraft() {
+    try {
+      const draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
+      if (draft && draft.fields && Date.now() - draft.at < DRAFT_DAYS * 86400000) return draft;
+      localStorage.removeItem(DRAFT_KEY);
+    } catch { /* private mode or damaged: no draft */ }
+    return null;
+  }
+  function saveDraft() {
+    const fields = {};
+    for (const field of draftFields()) if (field.value) fields[field.name] = field.value;
+    const owner = document.getElementById("app-discord").value || (readDraft() || {}).owner || "";
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), owner, fields })); } catch { /* storage full or switched off */ }
+  }
+  function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch { /* nothing to clear */ } }
+  function restoreDraft() {
+    const draft = readDraft();
+    if (!draft) return;
+    if (!requestedRole && draft.fields.role) { roleSelect.value = draft.fields.role; updateRoleQuestions(); }
+    for (const field of draftFields()) {
+      if (field === roleSelect || typeof draft.fields[field.name] !== "string") continue;
+      field.value = draft.fields[field.name];
+      field.dispatchEvent(new Event("input"));        // updates the length counters
+    }
+  }
+  /** Someone else logged in on this browser: their form starts empty. */
+  function dropForeignDraft(discordId) {
+    const draft = readDraft();
+    if (!draft || !draft.owner || draft.owner === discordId) return;
+    clearDraft();
+    for (const field of draftFields()) if (field !== roleSelect) { field.value = ""; field.dispatchEvent(new Event("input")); }
+  }
+  restoreDraft();
+  form.addEventListener("input", saveDraft);
+  form.addEventListener("change", saveDraft);
+
+  startGate();        // after the draft is back, so the checks are for the chosen role
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -411,6 +453,7 @@ if (form && status) {
       const result = await response.json().catch(() => ({}));
       if (response.status === 401) { clearSession(); startGate(); throw new Error(result.error || "Please log in with Discord again."); }
       if (!response.ok) throw new Error(result.error || "Application submission failed.");
+      clearDraft();
       form.reset();
       updateRoleQuestions();
       form.hidden = true;
