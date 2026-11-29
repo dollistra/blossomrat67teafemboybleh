@@ -198,7 +198,7 @@ if (form && status) {
       renderGate(open
         ? { message: gateRole() !== "helper"
             ? "To apply, log in with Discord. We check that you are in the server and that your Minecraft account is linked. There is no level requirement for this role."
-            : "To apply, log in with Discord. We check that you are in the server, that you are level 15 in Discord and in the game, and that your Minecraft account is linked.", needsLogin: true }
+            : "To apply, log in with Discord. We check that you are in the server and that your Minecraft account is linked. There is no level requirement.", needsLogin: true }
         : { message: "Applications are closed right now. Please check again later." });
       return;
     }
