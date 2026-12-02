@@ -4,7 +4,8 @@
 import { staffApplicationConfig } from "./staff-application-config.js";
 
 const apiBase = (staffApplicationConfig.apiBase || "").replace(/\/$/, "");
-const SESSION_KEY = "bv-staff-session";
+const SESSION_KEY = "bv-handbook-session-v2";
+const rememberLogin = document.getElementById("staff-remember");
 const loginLink = document.getElementById("staff-login");
 const signOutButton = document.getElementById("staff-sign-out");
 const authStatus = document.getElementById("staff-auth-status");
@@ -13,22 +14,39 @@ const text = document.getElementById("handbook-text");
 const contents = document.getElementById("handbook-contents");
 let session = "";
 
-try { session = sessionStorage.getItem(SESSION_KEY) || ""; } catch { session = ""; }
+try { session = localStorage.getItem(SESSION_KEY) || ""; } catch { /* storage unavailable */ }
+try { session = session || sessionStorage.getItem(SESSION_KEY) || ""; } catch { /* storage unavailable */ }
+const clearSession = () => {
+  session = "";
+  try { localStorage.removeItem(SESSION_KEY); } catch { /* nothing to clear */ }
+  try { sessionStorage.removeItem(SESSION_KEY); } catch { /* nothing to clear */ }
+};
 const fragment = new URLSearchParams(window.location.hash.slice(1));
 if (fragment.get("session")) {
+  clearSession();
   session = fragment.get("session");
-  try { sessionStorage.setItem(SESSION_KEY, session); } catch { /* private mode: the login lasts until this page closes */ }
+  if (fragment.get("remember") === "1") {
+    try { localStorage.setItem(SESSION_KEY, session); } catch {
+      try { sessionStorage.setItem(SESSION_KEY, session); } catch { /* storage unavailable */ }
+    }
+  } else {
+    try { sessionStorage.setItem(SESSION_KEY, session); } catch { /* storage unavailable */ }
+  }
 }
 const loginError = fragment.get("error");
 if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
-const clearSession = () => { session = ""; try { sessionStorage.removeItem(SESSION_KEY); } catch { /* nothing to clear */ } };
-loginLink.href = apiBase + "/apply/login?return=" + encodeURIComponent(window.location.pathname);
+function updateLoginLink() {
+  loginLink.href = apiBase + "/apply/login?return=" + encodeURIComponent(window.location.pathname) + (rememberLogin.checked ? "&remember=1" : "");
+}
+rememberLogin.addEventListener("change", updateLoginLink);
+updateLoginLink();
 
 function showLoggedOut(message) {
   book.hidden = true;
   text.replaceChildren();
   contents.replaceChildren();
   loginLink.hidden = false;
+  rememberLogin.closest("label").hidden = false;
   signOutButton.hidden = true;
   authStatus.textContent = message;
 }
@@ -137,20 +155,24 @@ function render(markdown) {
 
 // ---------------------------------------------------------------- reading it
 async function load() {
+  const requestSession = session;
   authStatus.textContent = "Opening the handbook… The bot can take a moment to wake up.";
   let response, data;
   try {
     response = await fetch(apiBase + "/apply/handbook", { headers: { Authorization: "Bearer " + session }, cache: "no-store" });
     data = await response.json().catch(() => ({}));
   } catch {
+    if (session !== requestSession) return;
     showLoggedOut("Could not reach the bot. Please try again in a minute.");
     return;
   }
+  if (session !== requestSession) return;
   if (response.status === 401) { clearSession(); showLoggedOut("Your login ran out. Please log in with Discord again."); return; }
   if (response.status === 403) { clearSession(); showLoggedOut(data.error || "Only the staff team can read the handbook."); return; }
   if (!response.ok) { showLoggedOut(data.error || "The handbook could not be opened. Please try again."); signOutButton.hidden = false; return; }
   render(data.markdown);
   loginLink.hidden = true;
+  rememberLogin.closest("label").hidden = true;
   signOutButton.hidden = false;
   book.hidden = false;
   authStatus.textContent = `Signed in as ${data.reader || "staff"}.`;
@@ -165,3 +187,9 @@ signOutButton.addEventListener("click", async () => {
 
 if (session) load();
 else showLoggedOut(loginError ? "The Discord login did not finish. Please try again." : "Log in with your staff Discord account.");
+window.addEventListener("storage", (event) => {
+  if (event.key === SESSION_KEY && event.oldValue === session && event.newValue !== session) {
+    session = "";
+    showLoggedOut("Your saved sign-in changed in another tab. Refresh to continue.");
+  }
+});
