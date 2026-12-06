@@ -315,3 +315,4 @@ button.kit-slot:focus-visible{outline:3px solid #7a4bd1;outline-offset:1px;z-ind
 }
 .rd-legal{margin:14px 0 4px;text-align:center}
 .rd-legal a{color:#ffd3f2}
+.new-tag{display:inline-block;margin-left:.35em;padding:.05em .45em;border-radius:6px;background:#dff1ff;color:#2a5d86;font-size:.78em;font-weight:700;vertical-align:middle}
