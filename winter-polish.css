@@ -1,0 +1,112 @@
+/* Winter Wishes: seasonal layer only. Original wooden boards, navigation and layout remain intact. */
+html.winter body {
+  background: linear-gradient(180deg, rgba(36, 31, 56, .22), rgba(34, 39, 58, .27)),
+    url('./winter-background.jpg') center / cover fixed;
+}
+html.winter .ambient-petals span[class^="petal-"] { display: none; }
+html.winter .ambient-petals .winter-flake {
+  top: -12px;
+  width: var(--flake-size);
+  height: var(--flake-size);
+  aspect-ratio: 1;
+  background: #f4faff;
+  box-shadow: 1px 1px 0 rgba(177, 209, 236, .3);
+  filter: none;
+  border-radius: 0;
+  opacity: 0;
+  animation: winter-fall var(--duration) linear var(--delay) infinite;
+}
+html.winter .ambient-petals .winter-petal {
+  top: -16px;
+  width: var(--flake-size);
+  background: url('./flower-small.png?v=4') center / contain no-repeat;
+  filter: none;
+  opacity: 0;
+  animation: winter-bloom-fall var(--duration) linear var(--delay) infinite;
+}
+@keyframes winter-bloom-fall {
+  0% { transform: translate3d(0,-24px,0) rotate(-20deg); opacity: 0; }
+  10% { opacity: var(--flake-opacity); }
+  48% { transform: translate3d(var(--mid-x),52vh,0) rotate(35deg); }
+  90% { opacity: var(--flake-opacity); }
+  100% { transform: translate3d(var(--end-x),108vh,0) rotate(-25deg); opacity: 0; }
+}
+@keyframes winter-fall {
+  0% { transform: translate3d(0,-12px,0); opacity: 0; }
+  10% { opacity: var(--flake-opacity); }
+  48% { transform: translate3d(var(--mid-x),52vh,0); }
+  90% { opacity: var(--flake-opacity); }
+  100% { transform: translate3d(var(--end-x),108vh,0); opacity: 0; }
+}
+/* Uneven, broader snow banks with a few bare sections of wood. */
+html.winter .board-top::after,
+html.winter .hub-card:not(.topic)::after,
+html.winter .side-menu::after {
+  height: clamp(14px, calc(34px * var(--k, .62)), 34px);
+  transform: translateY(-65%);
+  background: url('./winter-snow.svg') left bottom / min(35%, 245px) 100% no-repeat,
+    url('./winter-snow-small.svg') 54% bottom / min(23%, 155px) 78% no-repeat,
+    url('./winter-snow.svg') right bottom / min(31%, 205px) 100% no-repeat;
+  mask-image: none;
+  -webkit-mask-image: none;
+  filter: drop-shadow(0 2px 0 rgba(53, 64, 86, .23));
+}
+/* Frost rests on the uppermost leaves; the pink flowers stay untouched. */
+html.winter .board-top { isolation: isolate; }
+html.winter .board-top::after {
+  left: calc(104px * var(--k));
+  right: calc(55px * var(--k));
+}
+html.winter .bar .board-top::after {
+  left: calc(84px * var(--k) + 10px);
+  right: calc(88px * var(--k) + 10px);
+}
+/* Frost accents are separate from the snow on the rails, so leaves and petals stay visible. */
+html.winter .winter-leaf-frost {
+  position:absolute; z-index:4; pointer-events:none;
+  width:calc(61px * var(--k, .62)); height:calc(43px * var(--k, .62));
+  background:url('./winter-leaf-frost.svg') center / contain no-repeat;
+  image-rendering:pixelated;
+}
+html.winter .board-top .winter-frost-left { left:calc(27px * var(--k)); top:calc(12px * var(--k)); }
+html.winter .board-top .winter-frost-right { right:calc(11px * var(--k)); top:calc(12px * var(--k)); transform:scaleX(-1); }
+html.winter .board-bottom .winter-frost-left { left:calc(16px * var(--k)); bottom:calc(36px * var(--k)); transform:rotate(-12deg); }
+html.winter .board-bottom .winter-frost-right { right:calc(17px * var(--k)); bottom:calc(29px * var(--k)); transform:scaleX(-1) rotate(-8deg); }
+html.winter .bar .winter-leaf-frost { width:calc(43px * var(--k)); height:calc(30px * var(--k)); }
+html.winter .bar .board-top .winter-frost-left { left:calc(9px * var(--k)); top:calc(26px * var(--k)); }
+html.winter .bar .board-top .winter-frost-right { right:calc(8px * var(--k)); top:calc(26px * var(--k)); }
+html.winter .winter-note {
+  position: relative;
+  display: inline-block;
+  margin: 3px auto 10px;
+  padding: 9px 23px;
+  border: 3px solid #42617c;
+  border-radius: 1px;
+  background: linear-gradient(#7694b1 0 9%, #547697 9% 18%, #41617f 18% 80%, #334e6b 80% 91%, #253e59 91%);
+  box-shadow: inset 0 0 0 2px #a9c6db, 0 0 0 1px #e0eff7, 0 4px 0 #26354b, 0 5px 9px #38243355;
+  color: #fff7ef;
+  font-size: clamp(.7rem, 1vw, .9rem);
+  line-height: 1.45;
+  text-shadow: 1px 2px 0 #30445b;
+  text-decoration: none;
+}
+html.winter .winter-note::before,
+html.winter .winter-note::after {
+  content:""; position:absolute; width:32px; height:32px; top:50%; left:-10px;
+  transform:translateY(-50%); pointer-events:none;
+  background:url('./winter-button-corner.svg') center / contain no-repeat;
+  image-rendering:pixelated;
+}
+html.winter .winter-note::after { left:auto; right:-10px; transform:translateY(-50%) scaleX(-1); }
+html.winter .winter-note:hover,
+html.winter .winter-note:focus-visible { background: #52799a; color: #fff; }
+html.winter .winter-note:focus-visible { outline: 2px solid #fff1da; outline-offset: 3px; }
+@media (max-width: 620px) {
+  html.winter body { background-attachment: scroll; }
+  html.winter .winter-note { max-width: calc(100% - 12px); padding: 7px 13px; }
+  html.winter .winter-note::before,html.winter .winter-note::after { width:23px;height:23px;left:-7px; }
+  html.winter .winter-note::after { left:auto;right:-7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.winter .ambient-petals { display: none; }
+}
